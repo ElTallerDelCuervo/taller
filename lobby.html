@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dojo Astral - Lobby Samurái</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f101a;
+    --panel: #1a1c2c;
+    --panel-light: #262b44;
+    --border: #5a6988;
+    --border-gold: #ffcd75;
+    --text: #f4f4f4;
+    --text-dim: #94b0c2;
+    --accent: #38b764;
+    --astral: #41a6f6;
+    --fire: #e43b44;
+    --wind: #a7f070;
+    --void: #b13e53;
+    --crit: #ff77a8;
+    --hp: #e43b44;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 10px;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    line-height: 1.55;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pixel-box {
+    background: var(--panel);
+    border: 4px solid var(--border);
+    box-shadow: inset 0 0 0 3px #11121d, 0 4px 0 #07080d;
+    padding: 11px;
+    position: relative;
+  }
+
+  .pixel-box.gold {
+    border-color: var(--border-gold);
+  }
+
+  .pixel-box.shop-glow {
+    border-color: var(--border-gold);
+    background: linear-gradient(180deg, #211d36 0%, #171929 100%);
+    box-shadow: inset 0 0 0 3px #2e2447, 0 4px 0 #07080d;
+  }
+
+  h1, h2, h3 {
+    margin: 0 0 8px 0;
+    font-size: 10px;
+    color: var(--border-gold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Espacio de batalla amplio */
+  .battle-stage {
+    width: 100%;
+    height: 192px;
+    background: #101528;
+    border: 3px solid var(--border-gold);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  #battleCanvas {
+    image-rendering: pixelated;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .tactical-banner {
+    background: #111322;
+    border: 2px solid var(--astral);
+    padding: 8px;
+    margin-bottom: 10px;
+    font-size: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .tactical-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tactical-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  @media (max-width: 460px) {
+    .status-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 8px;
+  }
+
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #090a11;
+    border: 2px solid var(--border);
+    margin-bottom: 7px;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s steps(6);
+  }
+
+  .bar-fill.astral {
+    background: var(--astral);
+  }
+
+  .bar-fill.enemy {
+    background: var(--hp);
+  }
+
+  /* Navegación 4 pestañas */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .tab-btn {
+    background: var(--panel-light);
+    color: var(--text-dim);
+    border: 3px solid var(--border);
+    padding: 8px 2px;
+    font-family: inherit;
+    font-size: 7px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .tab-btn.active {
+    background: var(--panel);
+    color: var(--border-gold);
+    border-color: var(--border-gold);
+    transform: translateY(2px);
+  }
+
+  .tab-btn.shop-tab.active {
+    background: #33234a;
+    color: #ffcd75;
+    border-color: #ffcd75;
+  }
+
+  .tab-content {
+    display: none;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .tab-content.active {
+    display: flex;
+  }
+
+  /* Botones Pixel */
+  .btn {
+    background: #29366f;
+    color: var(--text);
+    border: 3px solid #5a6988;
+    padding: 7px 8px;
+    font-family: inherit;
+    font-size: 8px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #090a11;
+    transition: transform 0.05s;
+  }
+
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  .btn.equip { background: #257179; border-color: #38b764; }
+  .btn.unequip { background: #5d275d; border-color: #b13e53; }
+  .btn.train {
+    background: #38b764;
+    color: #0f101a;
+    border-color: #a7f070;
+    flex: 1;
+    padding: 10px;
+    font-size: 8px;
+  }
+  .btn.tactic-btn {
+    background: #7a2e49;
+    color: #fff3d1;
+    border-color: #ffcd75;
+    flex: 1;
+    padding: 10px;
+    font-size: 8px;
+  }
+  .btn.astral-btn { background: #29366f; border-color: #41a6f6; }
+  .btn.gold-btn { background: #8f563b; border-color: #ffcd75; color: #fff; }
+  .btn.buy-btn {
+    background: #b86f24;
+    border-color: #ffcd75;
+    color: #fff6d6;
+  }
+
+  /* Filtros y Tarjetas */
+  .filter-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .filter-chip {
+    background: #111322;
+    border: 2px solid var(--border);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 7px;
+    padding: 5px 6px;
+    cursor: pointer;
+  }
+
+  .filter-chip.active {
+    border-color: var(--border-gold);
+    color: var(--border-gold);
+  }
+
+  .item-card {
+    background: #141624;
+    border: 2px solid var(--border);
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .item-card.equipped {
+    border-color: var(--accent);
+    background: #162226;
+  }
+
+  .item-card.shop-card {
+    background: #1a152b;
+    border-color: #8b6bb1;
+  }
+
+  .item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 7px;
+    padding: 3px 5px;
+    background: var(--border);
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .badge.eq { background: var(--accent); color: #0f101a; }
+  .badge.ryo { background: #ffcd75; color: #0f101a; }
+
+  .weapon-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    font-size: 7px;
+    color: var(--text-dim);
+    background: #0d0e17;
+    padding: 6px;
+  }
+
+  /* Meditación y Pergamino */
+  .meditation-box {
+    text-align: center;
+    padding: 12px 8px;
+    background: #111322;
+    border: 2px dashed var(--astral);
+  }
+
+  .timer-display {
+    font-size: 20px;
+    color: var(--astral);
+    margin: 8px 0 4px 0;
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .med-pending {
+    font-size: 8px;
+    color: var(--border-gold);
+    margin-bottom: 8px;
+  }
+
+  .note-form {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  input, textarea, select {
+    background: #0d0e17;
+    border: 2px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 8px;
+    padding: 7px;
+    width: 100%;
+    outline: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--border-gold);
+  }
+
+  .notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .note-item {
+    background: #141624;
+    border-left: 4px solid var(--border-gold);
+    padding: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .note-word {
+    color: var(--border-gold);
+    font-size: 8px;
+    margin-bottom: 3px;
+  }
+
+  .note-desc {
+    color: var(--text-dim);
+    font-size: 7px;
+    word-break: break-word;
+  }
+
+  .del-btn {
+    background: #e43b44;
+    color: #fff;
+    border: none;
+    font-family: inherit;
+    font-size: 7px;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--border-gold);
+    color: #0f101a;
+    padding: 8px 12px;
+    font-size: 8px;
+    border: 3px solid #000;
+    display: none;
+    z-index: 99;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- PANEL SUPERIOR: ESPACIO DE BATALLA AMPLIO + ESTADO -->
+  <div class="pixel-box gold">
+    <div class="battle-stage">
+      <canvas id="battleCanvas" width="220" height="120"></canvas>
+    </div>
+
+    <!-- PANEL DE DUELO TÁCTICO PARA ESTRATEGAS -->
+    <div id="tacticalPanel" class="tactical-banner" style="display:none;">
+      <div class="tactical-top">
+        <span style="color:#ffcd75;">RIVAL: <strong id="duelEnemyName">Espectro de Paja</strong></span>
+        <span style="color:#41a6f6;">MAAI: <strong id="maaiStateText">CERCA</strong></span>
+        <span style="color:#ff77a8;">INTENCIÓN: <strong id="enemyIntentText">⚔️ TAJO DIRECTO</strong></span>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:7px; color:#ff77a8; margin-bottom:2px;">
+          <span>HP RIVAL</span>
+          <span id="enemyHpText">0 / 0</span>
+        </div>
+        <div class="bar-bg" style="margin-bottom:3px; height:8px;">
+          <div id="enemyHpBar" class="bar-fill enemy" style="width:100%;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:7px; color:#38b764; margin-bottom:2px;">
+          <span>GUARDIA / RESILIENCIA SAMURÁI</span>
+          <span id="samGuardText">100 / 100</span>
+        </div>
+        <div class="bar-bg" style="margin-bottom:0; height:8px;">
+          <div id="samGuardBar" class="bar-fill" style="width:100%;"></div>
+        </div>
+      </div>
+
+      <div id="tacticalLogText" style="color:#a7f070; font-size:7px;">
+        Lee la intención del rival y elige tu movimiento táctico.
+      </div>
+
+      <div class="tactical-actions">
+        <button class="btn equip" onclick="tacticalMove('strike')">🗡️ ATAQUE TÁCTICO</button>
+        <button class="btn astral-btn" onclick="tacticalMove('parry')">🌊 NAGASHI / DESVÍO</button>
+        <button class="btn gold-btn" onclick="tacticalMove('maai')">👣 AJUSTAR MAAI</button>
+        <button class="btn unequip" onclick="exitTacticalDuel()">🏳️ SALIR DEL DUELO</button>
+      </div>
+    </div>
+
+    <div class="status-grid">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="color: var(--border-gold); font-size: 10px;">RONIN ASTRAL</span>
+          <span style="color: #ffcd75; font-size: 8px;">🪙 <span id="ryoText">0</span></span>
+        </div>
+        <div class="stat-row">
+          <span>NIVEL <strong id="lvlText" style="color:var(--accent)">1</strong></span>
+          <span id="rankText" style="color:#a7f070">INICIADO</span>
+        </div>
+
+        <div style="font-size: 7px; color: var(--text-dim);">EXP: <span id="expText">0 / 100</span></div>
+        <div class="bar-bg">
+          <div id="expBar" class="bar-fill" style="width: 0%;"></div>
+        </div>
+
+        <div style="font-size: 7px; color: var(--astral);">KI ASTRAL: <span id="kiText">100 / 100</span></div>
+        <div class="bar-bg" style="margin-bottom: 0;">
+          <div id="kiBar" class="bar-fill astral" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div style="background:#111322; border:2px solid var(--border); padding:8px; font-size:7px;">
+        <div style="color:var(--border-gold); margin-bottom:5px;">ESTADO DE COMBATE</div>
+        <div style="margin-bottom:4px;">ARMA: <span id="eqWeaponName" style="color:#fff">Ninguna</span></div>
+        <div style="margin-bottom:4px;">SELLO: <span id="eqImbueName" style="color:var(--accent)">Ninguno</span></div>
+        <div style="margin-bottom:4px;">AURA: <span id="eqMagicName" style="color:var(--astral)">Ninguna</span></div>
+        <div>AURA PODER: <span id="auraBoostText" style="color:#ffcd75">Inactiva</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap;">
+      <button class="btn train" onclick="trainAttack()">⚔️ GOLPEAR ESPANTAPÁJAROS</button>
+      <button class="btn tactic-btn" onclick="startTacticalDuel()">♟️ DUELO TÁCTICO</button>
+      <button class="btn astral-btn" onclick="restoreKiPulse()">✨ PULSO KI</button>
+    </div>
+  </div>
+
+  <!-- NAVEGACIÓN -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('armas', this)">⚔️ ARMAS</button>
+    <button class="tab-btn" onclick="switchTab('magia', this)">✨ ASTRAL</button>
+    <button class="tab-btn" onclick="switchTab('meditacion', this)">🧘 MEDITAR</button>
+    <button class="tab-btn shop-tab" onclick="switchTab('tienda', this)">🛒 TIENDA</button>
+  </div>
+
+  <!-- PESTAÑA 1: ARMAS Y ARCOS -->
+  <div id="tab-armas" class="tab-content active pixel-box">
+    <h2>Armería, Arcos y Forja</h2>
+
+    <div style="background:#111322; border:2px solid var(--border); padding:8px; margin-bottom:4px;">
+      <div style="font-size:7px; color:var(--border-gold); margin-bottom:5px;">ESTILO DE POSTURA</div>
+      <div class="filter-row" style="margin-bottom:0;">
+        <button class="filter-chip active" id="stance-balanced" onclick="setStance('balanced', this)">EQUILIBRADA</button>
+        <button class="filter-chip" id="stance-crit" onclick="setStance('crit', this)">FILO CRÍTICO</button>
+        <button class="filter-chip" id="stance-heavy" onclick="setStance('heavy', this)">GOLPE PESADO</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-chip active" onclick="setWeaponFilter('all', this)">TODAS</button>
+      <button class="filter-chip" onclick="setWeaponFilter('melee', this)">CUERPO A CUERPO</button>
+      <button class="filter-chip" onclick="setWeaponFilter('bow', this)">ARCOS</button>
+    </div>
+    <div id="weaponsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+
+  <!-- PESTAÑA 2: MAGIA ELEMENTAL ASTRAL -->
+  <div id="tab-magia" class="tab-content pixel-box">
+    <h2>Grimorio Elemental Astral</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#111322; padding:8px; border:2px solid var(--astral);">
+      <span style="font-size:7px; color:var(--text-dim);">CANALIZACIÓN PROFUNDA (+KI MÁX)</span>
+      <button class="btn astral-btn" onclick="deepChannel()">CONCENTRAR</button>
+    </div>
+    <div id="magicContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+
+  <!-- PESTAÑA 3: MEDITACIÓN ASCENDENTE Y PERGAMINO -->
+  <div id="tab-meditacion" class="tab-content pixel-box">
+    <h2>Meditación Ascendente (0 → ∞)</h2>
+    <div class="meditation-box">
+      <div style="font-size:7px; color:var(--border-gold); margin-bottom:6px;">ENFOQUE DE MEDITACIÓN</div>
+      <select id="medFocusSelect" onchange="changeMedFocus(this.value)" style="margin-bottom:6px;">
+        <option value="exp">Sabiduría y EXP (+5 EXP cada 5s)</option>
+        <option value="ki">Flujo Astral (+8 KI cada 3s y +3 EXP cada 5s)</option>
+        <option value="mastery">Maestría del Arma (+4 Maestría y +3 EXP cada 5s)</option>
+      </select>
+
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div class="med-pending">
+        PENDIENTE: <span id="pendingMedExp">0</span> EXP | TOTAL: <span id="totalMedMins">0</span>m
+      </div>
+      <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+        <button class="btn astral-btn" id="meditateBtn" onclick="toggleMeditation()">INICIAR</button>
+        <button class="btn equip" onclick="claimMeditationExp()">RECLAMAR EXP</button>
+        <button class="btn" onclick="resetMeditation()">A CERO</button>
+      </div>
+    </div>
+
+    <h3>Pergamino de Conceptos</h3>
+    <div class="filter-row">
+      <button class="filter-chip" onclick="quickTag('Maai (間合い)', 'Distancia justa entre ataque y defensa.')">+ Maai</button>
+      <button class="filter-chip" onclick="quickTag('Zanshin (残心)', 'Conciencia alerta antes, durante y después del golpe.')">+ Zanshin</button>
+      <button class="filter-chip" onclick="quickTag('Ko Filu', 'Resonancia y fluidez elemental del camino.')">+ Ko Filu</button>
+    </div>
+    <div class="note-form">
+      <input type="text" id="conceptWord" placeholder="Palabra, Kanji o Concepto...">
+      <textarea id="conceptDesc" rows="2" placeholder="Significado o reflexión personal..."></textarea>
+      <button class="btn equip" onclick="addNote()">📜 GUARDAR EN PERGAMINO</button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+
+  <!-- PESTAÑA 4: TIENDA VISTOSA -->
+  <div id="tab-tienda" class="tab-content pixel-box shop-glow">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">🛒 Mercado Astral del Dojo</h2>
+      <span class="badge ryo">🪙 <span id="shopRyoText">0</span> RYO</span>
+    </div>
+    <p style="font-size:7px; color:#d8c8ff; margin:0 0 4px 0;">
+      Gana Ryo golpeando y derrotando espantapájaros, ganando duelos o meditando.
+    </p>
+    <div id="shopContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div id="toast">¡Listo!</div>
+
+<script>
+  const defaultState = {
+    exp: 0,
+    level: 1,
+    ki: 100,
+    maxKi: 100,
+    ryo: 60,
+    equippedWeapon: 'bokken',
+    activeMagic: null,
+    stance: 'balanced',
+    medFocus: 'exp',
+    attacksCount: 0,
+    forgesCount: 0,
+    scarecrowKills: 0,
+    scarecrowHp: 120,
+    scarecrowMaxHp: 120,
+    scarecrowVariant: 0,
+    meditationSeconds: 0,
+    totalMeditationSeconds: 0,
+    weapons: [
+      { id: 'bokken', name: 'Bokken de Roble', category: 'melee', type: 'Madera', atk: 12, spd: 18, acc: 88, mastery: 0, imbue: null, color: '#a05b53' },
+      { id: 'katana', name: 'Katana Kaze', category: 'melee', type: 'Acero', atk: 24, spd: 16, acc: 92, mastery: 0, imbue: null, color: '#94b0c2' },
+      { id: 'naginata', name: 'Naginata Lunar', category: 'melee', type: 'Asta', atk: 30, spd: 12, acc: 86, mastery: 0, imbue: null, color: '#ffcd75' },
+      { id: 'yumi', name: 'Yumi del Viento', category: 'bow', type: 'Arco', atk: 22, spd: 20, acc: 90, mastery: 0, imbue: null, color: '#a7f070' },
+      { id: 'arc_astral', name: 'Arco Eclipse Astral', category: 'bow', type: 'Arco Astral', atk: 34, spd: 19, acc: 95, mastery: 0, imbue: null, color: '#41a6f6' }
+    ],
+    magics: [
+      { id: 'water', name: 'Marea Astral (Agua)', reqLvl: 1, learned: true, rank: 1, kiCost: 10, color: '#41a6f6', desc: 'Gasta 10 KI/seg activa; potencia daño elemental de agua.' },
+      { id: 'wind', name: 'Corte de Vacío (Viento)', reqLvl: 2, learned: false, rank: 1, kiCost: 15, color: '#a7f070', desc: 'Gasta 15 KI/seg activa; ráfagas y alta probabilidad crítica.' },
+      { id: 'fire', name: 'Llama Estelar (Fuego)', reqLvl: 3, learned: false, rank: 1, kiCost: 20, color: '#e43b44', desc: 'Gasta 20 KI/seg activa; impacto ígneo potenciado.' },
+      { id: 'jade', name: 'Tormenta de Jade (Tierra/Rayo)', reqLvl: 4, learned: false, rank: 1, kiCost: 25, color: '#38b764', desc: 'Gasta 25 KI/seg activa; descarga resonante.' },
+      { id: 'void', name: 'Sello del Éter (Astral)', reqLvl: 5, learned: false, rank: 1, kiCost: 30, color: '#b13e53', desc: 'Gasta 30 KI/seg activa; multiplicador etéreo superior.' }
+    ],
+    notes: [
+      { id: 1, word: 'Maai (間合い)', desc: 'Distancia espacial y temporal entre dos combatientes.' },
+      { id: 2, word: 'Zanshin (残心)', desc: 'Estado de alerta relajada y atención continua.' }
+    ]
+  };
+
+  let state = JSON.parse(localStorage.getItem('samurai_lobby_v2')) || defaultState;
+  state.stance = state.stance || 'balanced';
+  state.medFocus = state.medFocus || 'exp';
+  state.ryo = typeof state.ryo === 'number' ? state.ryo : 80;
+  state.scarecrowKills = state.scarecrowKills || 0;
+  state.scarecrowVariant = state.scarecrowVariant || 0;
+
+  function calcProceduralScarecrowHp(level, variantIdx) {
+    const mults = [1.0, 1.25, 1.5, 1.8];
+    const mult = mults[variantIdx % mults.length];
+    return Math.round((110 + level * 48 + Math.pow(level, 1.35) * 8) * mult);
+  }
+
+  if (!state.scarecrowMaxHp || !state.scarecrowHp) {
+    state.scarecrowMaxHp = calcProceduralScarecrowHp(state.level, state.scarecrowVariant);
+    state.scarecrowHp = state.scarecrowMaxHp;
+  }
+
+  let weaponFilter = 'all';
+
+  // --- ESTADO DE COMBATE TÁCTICO PARA ESTRATEGAS ---
+  let duel = {
+    active: false,
+    enemyName: 'Maestro de Paja Astral',
+    enemyHp: 100,
+    enemyMaxHp: 100,
+    enemyAtk: 18,
+    samGuard: 100,
+    samMaxGuard: 100,
+    maai: 'CERCA', // 'CERCA' | 'MEDIA'
+    intent: 'strike', // 'strike' | 'heavy' | 'focus'
+    counterReady: false
+  };
+
+  function pickEnemyIntent() {
+    const pool = ['strike', 'heavy', 'focus'];
+    duel.intent = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function startTacticalDuel() {
+    const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+    const powerScale = Math.max(120, Math.round((eqW ? eqW.atk : 20) * 6 + state.level * 24));
+    const names = ['Ronin de Mimbre', 'Centinela del Viento', 'Sombra de Cosecha', 'Guardián del Éter'];
+    duel = {
+      active: true,
+      enemyName: names[Math.floor(Math.random() * names.length)],
+      enemyHp: powerScale,
+      enemyMaxHp: powerScale,
+      enemyAtk: Math.max(14, Math.round((eqW ? eqW.atk : 16) * 0.45 + state.level * 3)),
+      samGuard: 100,
+      samMaxGuard: 100,
+      maai: eqW && eqW.category === 'bow' ? 'MEDIA' : 'CERCA',
+      intent: 'strike',
+      counterReady: false
+    };
+    pickEnemyIntent();
+    document.getElementById('tacticalPanel').style.display = 'flex';
+    document.getElementById('tacticalLogText').textContent = '¡Duelo iniciado! Lee la intención del rival.';
+    renderTacticalUI();
+    showToast('¡Duelo Táctico iniciado!');
+  }
+
+  function exitTacticalDuel() {
+    duel.active = false;
+    document.getElementById('tacticalPanel').style.display = 'none';
+    renderAll();
+    showToast('Saliste del duelo táctico');
+  }
+
+  function computePlayerStrikeDamage(bonusMult = 1) {
+    const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+    const activeM = state.magics.find(m => m.id === state.activeMagic);
+    const imbueMagic = eqW && eqW.imbue ? state.magics.find(m => m.id === eqW.imbue) : null;
+    const auraEmpowered = Boolean(activeM && activeM.learned && state.ki > 0);
+    const auraBoostMult = auraEmpowered ? (1.35 + (activeM.rank || 1) * 0.08) : 1.0;
+
+    let dmg = (eqW ? eqW.atk : 10) + state.level * 2 + Math.floor(Math.random() * 8);
+    if (auraEmpowered) dmg = dmg * auraBoostMult + (activeM.rank || 1) * 12;
+    if (imbueMagic) dmg += 10 * (imbueMagic.rank || 1);
+    if (state.stance === 'heavy') dmg *= 1.3;
+    if (eqW && eqW.category === 'bow' && duel.maai === 'MEDIA') dmg *= 1.25;
+    if (eqW && eqW.category === 'melee' && duel.maai === 'CERCA') dmg *= 1.15;
+    if (duel.counterReady) dmg *= 1.45;
+    return { dmg: Math.max(1, Math.round(dmg * bonusMult)), auraEmpowered, activeM, imbueMagic, eqW };
+  }
+
+  function resolveEnemyTurn(playerEvaded = false, playerParried = false) {
+    if (!duel.active || duel.enemyHp <= 0) return;
+
+    if (duel.intent === 'focus') {
+      const heal = Math.round(duel.enemyMaxHp * 0.12);
+      duel.enemyHp = Math.min(duel.enemyMaxHp, duel.enemyHp + heal);
+      duel.enemyAtk = Math.round(duel.enemyAtk * 1.15);
+      document.getElementById('tacticalLogText').textContent = `El rival concentró energía (+${heal} HP y +ATQ).`;
+      pickEnemyIntent();
+      renderTacticalUI();
+      return;
+    }
+
+    let rawEnemyDmg = duel.intent === 'heavy' ? Math.round(duel.enemyAtk * 1.55) : duel.enemyAtk;
+    if (playerEvaded) {
+      rawEnemyDmg = 0;
+      spawnFloatingText('ESQUIVA MAAI', '#a7f070', 34, 46);
+      document.getElementById('tacticalLogText').textContent = '¡Cambiaste el Maai y esquivaste el golpe rival!';
+    } else if (playerParried) {
+      rawEnemyDmg = Math.round(rawEnemyDmg * 0.2);
+      duel.counterReady = true;
+      state.ki = Math.min(state.maxKi, state.ki + 10);
+      spawnFloatingText('DESVÍO +CONTRA', '#41a6f6', 34, 46);
+      document.getElementById('tacticalLogText').textContent = '¡Nagashi exitoso! Contraataque x1.45 listo en tu próximo ataque.';
+    } else {
+      duel.samGuard = Math.max(0, duel.samGuard - rawEnemyDmg);
+      spawnFloatingText(`GUARDIA -${rawEnemyDmg}`, '#e43b44', 34, 46);
+      document.getElementById('tacticalLogText').textContent = `El rival ejecutó ${duel.intent === 'heavy' ? 'Golpe Cargado' : 'Tajo'} (-${rawEnemyDmg} Guardia).`;
+    }
+
+    if (duel.samGuard <= 0) {
+      duel.active = false;
+      document.getElementById('tacticalPanel').style.display = 'none';
+      showToast('¡Tu guardia cedió! Reagrupa y vuelve a intentarlo.');
+      saveState();
+      renderAll();
+      return;
+    }
+
+    pickEnemyIntent();
+    renderTacticalUI();
+  }
+
+  function tacticalMove(move) {
+    if (!duel.active) return;
+
+    if (move === 'maai') {
+      duel.maai = duel.maai === 'CERCA' ? 'MEDIA' : 'CERCA';
+      const evaded = duel.intent === 'heavy' || duel.intent === 'strike';
+      spawnFloatingText(`MAAI: ${duel.maai}`, '#ffcd75', 42, 36);
+      resolveEnemyTurn(evaded, false);
+      return;
+    }
+
+    if (move === 'parry') {
+      const canParry = duel.intent === 'strike' || duel.intent === 'heavy';
+      resolveEnemyTurn(false, canParry);
+      if (!canParry) {
+        document.getElementById('tacticalLogText').textContent = 'Desviaste al aire porque el rival se concentraba.';
+      }
+      return;
+    }
+
+    if (move === 'strike') {
+      const { dmg, auraEmpowered, activeM, eqW } = computePlayerStrikeDamage(
+        duel.intent === 'focus' ? 1.35 : 1.0
+      );
+      duel.enemyHp = Math.max(0, duel.enemyHp - dmg);
+      duel.counterReady = false;
+      if (eqW) eqW.mastery += 12;
+
+      attackAnim = {
+        active: true,
+        timer: 28,
+        maxTimer: 28,
+        isBow: eqW ? eqW.category === 'bow' : false,
+        arrowX: 68,
+        scarecrowHit: 12,
+        color: auraEmpowered && activeM ? activeM.color : '#ffcd75'
+      };
+      spawnStrawBurst(164, 62, attackAnim.color);
+      spawnFloatingText(auraEmpowered ? `TÁCTICO ELEM -${dmg}` : `-${dmg}`, '#ffcd75', 132, 46);
+
+      if (duel.enemyHp <= 0) {
+        const winRyo = 35 + state.level * 4;
+        const winExp = Math.round(45 + state.level * 14);
+        state.ryo += winRyo;
+        duel.active = false;
+        document.getElementById('tacticalPanel').style.display = 'none';
+        spawnFloatingText(`VICTORIA +${winExp} EXP`, '#38b764', 112, 28);
+        addExp(winExp);
+        showToast(`¡Duelo ganado! +${winExp} EXP y +${winRyo} Ryo`);
+        return;
+      }
+
+      resolveEnemyTurn(false, false);
+    }
+  }
+
+  function renderTacticalUI() {
+    if (!duel.active) return;
+    const intentLabels = {
+      strike: '⚔️ TAJO DIRECTO',
+      heavy: '💥 GOLPE CARGADO',
+      focus: '🌀 CONCENTRACIÓN'
+    };
+    document.getElementById('duelEnemyName').textContent = duel.enemyName;
+    document.getElementById('maaiStateText').textContent = duel.maai;
+    document.getElementById('enemyIntentText').textContent = intentLabels[duel.intent] || duel.intent;
+    document.getElementById('enemyHpText').textContent = `${duel.enemyHp} / ${duel.enemyMaxHp}`;
+    const hpPct = Math.max(0, Math.min(100, (duel.enemyHp / duel.enemyMaxHp) * 100));
+    document.getElementById('enemyHpBar').style.width = `${hpPct}%`;
+
+    document.getElementById('samGuardText').textContent = `${duel.samGuard} / ${duel.samMaxGuard}`;
+    const gPct = Math.max(0, Math.min(100, (duel.samGuard / duel.samMaxGuard) * 100));
+    document.getElementById('samGuardBar').style.width = `${gPct}%`;
+  }
+
+  function saveState() {
+    localStorage.setItem('samurai_lobby_v2', JSON.stringify(state));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2100);
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function getTitleForLevel(level) {
+    const titles = [
+      'INICIADO (NV.1-5)',
+      'DISCÍPULO (NV.6-10)',
+      'RONIN ERRANTE (NV.11-15)',
+      'HOJA DE VIENTO (NV.16-20)',
+      'MAESTRO KENJUTSU (NV.21-25)',
+      'GUARDIÁN ASTRAL (NV.26-30)',
+      'SABIO DEL ÉTER (NV.31-35)',
+      'LEYENDA ETERNA (NV.36-40)',
+      'SEÑOR DE LA TORMENTA (NV.41-45)',
+      'AVATAR CÓSMICO (NV.46+)'
+    ];
+    const bracket = Math.floor((Math.max(1, level) - 1) / 5);
+    return titles[Math.min(bracket, titles.length - 1)];
+  }
+
+  function addExp(amount) {
+    if (amount <= 0) {
+      saveState();
+      renderAll();
+      return;
+    }
+    state.exp += amount;
+    while (state.exp >= state.level * 100) {
+      state.level++;
+      state.maxKi += 15;
+      state.ki = state.maxKi;
+      showToast(`¡NIVEL ${state.level} ALCANZADO!`);
+    }
+    saveState();
+    renderAll();
+  }
+
+  function defeatScarecrow() {
+    state.scarecrowKills = (state.scarecrowKills || 0) + 1;
+    state.scarecrowVariant = (state.scarecrowVariant + 1) % 4;
+    state.scarecrowMaxHp = calcProceduralScarecrowHp(state.level, state.scarecrowVariant);
+    state.scarecrowHp = state.scarecrowMaxHp;
+
+    const bonusRyo = 20 + state.level * 2;
+    const finalExp = Math.round(35 + state.level * 12);
+    state.ryo += bonusRyo;
+
+    spawnFloatingText(`+${finalExp} EXP`, '#38b764', 118, 28);
+    addExp(finalExp);
+    showToast(`¡Derrotado! +${finalExp} EXP y +${bonusRyo} Ryo`);
+  }
+
+  function restoreKiPulse() {
+    if (state.exp >= 15) {
+      state.exp -= 15;
+      state.ki = Math.min(state.maxKi, state.ki + 75);
+      spawnFloatingText('+75 KI', '#41a6f6', 44, 56);
+      saveState();
+      renderAll();
+      showToast('Pulso Astral: +75 KI (-15 EXP)');
+    } else {
+      state.ki = Math.min(state.maxKi, state.ki + 20);
+      saveState();
+      renderAll();
+      showToast('Respiración rápida: +20 KI');
+    }
+  }
+
+  // --- DRENAJE CONTINUO DE KI POR SEGUNDO MIENTRAS EL AURA ESTÁ ACTIVA ---
+  let auraTickCounter = 0;
+  setInterval(() => {
+    if (!state.activeMagic) return;
+    const activeM = state.magics.find(m => m.id === state.activeMagic);
+    if (!activeM || !activeM.learned) {
+      state.activeMagic = null;
+      saveState();
+      renderAll();
+      return;
+    }
+
+    const drainPerSec = activeM.kiCost || 10;
+    if (state.ki >= drainPerSec) {
+      state.ki -= drainPerSec;
+      if (state.ki <= 0) {
+        state.ki = 0;
+        state.activeMagic = null;
+        showToast('KI agotado: aura astral desactivada');
+      }
+    } else {
+      state.ki = 0;
+      state.activeMagic = null;
+      showToast('KI agotado: aura astral desactivada');
+    }
+
+    auraTickCounter++;
+    if (auraTickCounter % 3 === 0) {
+      saveState();
+    }
+    renderAll();
+  }, 1000);
+
+  // --- ANIMACIÓN DE ATAQUE + ESPANTAPÁJAROS + NÚMEROS FLOTANTES ---
+  let attackAnim = {
+    active: false,
+    timer: 0,
+    maxTimer: 28,
+    isBow: false,
+    arrowX: 68,
+    scarecrowHit: 0,
+    color: '#ffcd75'
+  };
+  let floatingTexts = [];
+  let strawParticles = [];
+
+  function spawnFloatingText(text, color, x, y) {
+    floatingTexts.push({ text, color, x, y, vy: -0.7, life: 46 });
+  }
+
+  function spawnStrawBurst(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+      strawParticles.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: -1.8 - Math.random() * 2,
+        color: i % 2 === 0 ? '#e6c36a' : color,
+        life: 24
+      });
+    }
+  }
+
+  function trainAttack() {
+    state.attacksCount = (state.attacksCount || 0) + 1;
+    const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+    const activeM = state.magics.find(m => m.id === state.activeMagic);
+    const imbueId = eqW ? eqW.imbue : null;
+    const imbueMagic = imbueId ? state.magics.find(m => m.id === imbueId) : null;
+
+    const auraEmpowered = Boolean(activeM && activeM.learned && state.ki > 0);
+    const auraBoostMult = auraEmpowered ? (1.35 + (activeM.rank || 1) * 0.08) : 1.0;
+
+    const hasSynergy = Boolean(auraEmpowered && imbueMagic && activeM && imbueMagic.id === activeM.id);
+    const baseAtk = eqW ? eqW.atk : 8;
+    const stanceAccMod = state.stance === 'heavy' ? -6 : (state.stance === 'crit' ? 2 : 0);
+    const acc = Math.max(55, Math.min(99, (eqW ? eqW.acc : 85) + stanceAccMod));
+    const isBow = eqW ? eqW.category === 'bow' : false;
+
+    const effectColor = auraEmpowered ? activeM.color : (imbueMagic ? imbueMagic.color : (eqW ? eqW.color : '#ffcd75'));
+    attackAnim = {
+      active: true,
+      timer: 28,
+      maxTimer: 28,
+      isBow,
+      arrowX: 68,
+      scarecrowHit: 12,
+      color: effectColor
+    };
+
+    const rollMiss = Math.random() * 100 > acc;
+    if (rollMiss) {
+      spawnFloatingText('MISS!', '#94b0c2', 148, 50);
+      addExp(0);
+      showToast('¡Fallaste! Sin EXP por golpe');
+      return;
+    }
+
+    spawnStrawBurst(164, 62, effectColor);
+
+    const stanceCritMod = state.stance === 'crit' ? 22 : 0;
+    const critChance = 15 + (eqW ? Math.floor(eqW.spd * 0.4) : 0) + (auraEmpowered && activeM.id === 'wind' ? 15 : 0) + stanceCritMod;
+    const isCrit = Math.random() * 100 < critChance;
+
+    const stanceDmgMult = state.stance === 'heavy' ? 1.35 : 1;
+    let dmg = (baseAtk + state.level * 2 + Math.floor(Math.random() * 10)) * stanceDmgMult;
+
+    if (auraEmpowered) {
+      dmg = dmg * auraBoostMult + (activeM.rank || 1) * 14;
+    }
+    if (imbueMagic) {
+      dmg += 10 * (imbueMagic.rank || 1) * (hasSynergy ? 1.4 : 1);
+    }
+    if (isCrit) dmg *= 1.65;
+    dmg = Math.max(1, Math.round(dmg));
+
+    if (eqW) {
+      eqW.mastery += isCrit ? 15 : 10;
+    }
+
+    const ryoEarned = (isCrit ? 12 : 6) + (auraEmpowered ? 4 : 0);
+    state.ryo += ryoEarned;
+    state.scarecrowHp = Math.max(0, (state.scarecrowHp || state.scarecrowMaxHp) - dmg);
+
+    if (isCrit && auraEmpowered) {
+      spawnFloatingText(`AURA CRIT -${dmg}`, '#ff77a8', 120, 42);
+    } else if (isCrit) {
+      spawnFloatingText(`CRÍTICO -${dmg}`, '#ff77a8', 132, 46);
+    } else if (auraEmpowered) {
+      spawnFloatingText(`AURA -${dmg}`, activeM.color, 128, 46);
+    } else {
+      spawnFloatingText(`-${dmg}`, '#f4f4f4', 146, 48);
+    }
+
+    if (state.scarecrowHp <= 0) {
+      defeatScarecrow();
+    } else {
+      addExp(0);
+    }
+  }
+
+  // --- ARMAS Y POSTURAS ---
+  function setStance(stance, btn) {
+    state.stance = stance;
+    document.querySelectorAll('[id^="stance-"]').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    saveState();
+    const names = { balanced: 'Equilibrada', crit: 'Filo Crítico', heavy: 'Golpe Pesado' };
+    showToast(`Postura: ${names[stance]}`);
+  }
+
+  function setWeaponFilter(filter, btn) {
+    weaponFilter = filter;
+    document.querySelectorAll('#tab-armas .filter-chip').forEach(c => {
+      if (!c.id || !c.id.startsWith('stance-')) c.classList.remove('active');
+    });
+    btn.classList.add('active');
+    renderWeapons();
+  }
+
+  function toggleEquipWeapon(id) {
+    if (state.equippedWeapon === id) {
+      state.equippedWeapon = null;
+      showToast('Arma desequipada');
+    } else {
+      state.equippedWeapon = id;
+      const w = state.weapons.find(w => w.id === id);
+      showToast(`Equipado: ${w.name}`);
+    }
+    saveState();
+    renderAll();
+  }
+
+  function upgradeWeapon(id) {
+    const w = state.weapons.find(w => w.id === id);
+    if (w.mastery >= 50) {
+      w.mastery -= 50;
+      w.atk += 4;
+      w.spd += 1;
+      w.acc = Math.min(99, w.acc + 1);
+      state.forgesCount = (state.forgesCount || 0) + 1;
+      showToast(`¡${w.name} forjada (+4 ATQ)!`);
+      saveState();
+      renderAll();
+    } else {
+      showToast('Necesitas 50 Maestría');
+    }
+  }
+
+  function changeWeaponImbue(weaponId, magicId) {
+    const w = state.weapons.find(item => item.id === weaponId);
+    if (!w) return;
+    w.imbue = magicId || null;
+    saveState();
+    renderAll();
+    showToast(magicId ? 'Sello elemental aplicado' : 'Sello elemental retirado');
+  }
+
+  function renderWeapons() {
+    const container = document.getElementById('weaponsContainer');
+    container.innerHTML = '';
+    const learnedMagics = state.magics.filter(m => m.learned);
+    const list = state.weapons.filter(w => weaponFilter === 'all' || w.category === weaponFilter);
+
+    list.forEach(w => {
+      const isEq = state.equippedWeapon === w.id;
+      const card = document.createElement('div');
+      card.className = `item-card ${isEq ? 'equipped' : ''}`;
+
+      const optionsHtml = [`<option value="">Sello: Ninguno</option>`]
+        .concat(learnedMagics.map(m => `<option value="${m.id}" ${w.imbue === m.id ? 'selected' : ''}>Sello: ${m.name.split(' ')[0]}</option>`))
+        .join('');
+
+      card.innerHTML = `
+        <div class="item-header">
+          <span style="color:${w.color}">${w.name}</span>
+          <span class="badge ${isEq ? 'eq' : ''}">${isEq ? 'EQUIPADA' : w.type}</span>
+        </div>
+        <div class="weapon-stats">
+          <div>ATQ: <span style="color:#fff">${w.atk}</span></div>
+          <div>VEL: <span style="color:#fff">${w.spd}</span></div>
+          <div>PRE: <span style="color:#fff">${w.acc}%</span></div>
+          <div>MAEST: <span style="color:var(--border-gold)">${w.mastery}</span></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <select onchange="changeWeaponImbue('${w.id}', this.value)" style="flex:1">${optionsHtml}</select>
+          ${w.imbue ? `<button class="btn unequip" onclick="changeWeaponImbue('${w.id}', '')">QUITAR SELLO</button>` : ''}
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn ${isEq ? 'unequip' : 'equip'}" style="flex:1" onclick="toggleEquipWeapon('${w.id}')">
+            ${isEq ? 'DESEQUIPAR' : 'EQUIPAR'}
+          </button>
+          <button class="btn" onclick="upgradeWeapon('${w.id}')">FORJAR (50M)</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  // --- MAGIA ELEMENTAL ASTRAL ---
+  function handleMagic(id) {
+    const m = state.magics.find(item => item.id === id);
+    if (!m.learned) {
+      if (state.level >= m.reqLvl) {
+        m.learned = true;
+        if (state.ki >= m.kiCost) {
+          state.activeMagic = id;
+          showToast(`¡Aprendiste y activaste ${m.name}! (-${m.kiCost} KI/s)`);
+        } else {
+          showToast(`¡Aprendiste ${m.name}! Recarga KI para activar`);
+        }
+      } else {
+        showToast(`Requiere Nivel ${m.reqLvl}`);
+        return;
+      }
+    } else {
+      if (state.activeMagic === id) {
+        state.activeMagic = null;
+        showToast('Aura desactivada (no gasta KI)');
+      } else if (state.ki >= m.kiCost) {
+        state.activeMagic = id;
+        showToast(`${m.name} ACTIVA (-${m.kiCost} KI/seg)`);
+      } else {
+        showToast('¡Necesitas KI para activar esta aura!');
+        return;
+      }
+    }
+    saveState();
+    renderAll();
+  }
+
+  function refineMagic(id) {
+    const m = state.magics.find(item => item.id === id);
+    const costExp = m.rank * 60;
+    if (state.exp >= costExp) {
+      state.exp -= costExp;
+      m.rank++;
+      showToast(`${m.name} potenciada a Rango ${m.rank}!`);
+      saveState();
+      renderAll();
+    } else {
+      showToast(`Requiere ${costExp} EXP`);
+    }
+  }
+
+  function deepChannel() {
+    if (state.ki >= 25) {
+      state.ki -= 25;
+      state.maxKi += 5;
+      saveState();
+      renderAll();
+      showToast('Canalización Profunda: +5 KI Máx (-25 KI)');
+    } else {
+      showToast('Necesitas 25 KI para concentrar');
+    }
+  }
+
+  function renderMagic() {
+    const container = document.getElementById('magicContainer');
+    container.innerHTML = '';
+    state.magics.forEach(m => {
+      const isActive = state.activeMagic === m.id;
+      const canLearn = state.level >= m.reqLvl;
+      const refineCost = m.rank * 60;
+      const card = document.createElement('div');
+      card.className = `item-card ${isActive ? 'equipped' : ''}`;
+      card.innerHTML = `
+        <div class="item-header">
+          <span style="color:${m.color}">${m.name} ${m.learned ? 'R' + m.rank : ''}</span>
+          <span class="badge ${isActive ? 'eq' : ''}">
+            ${!m.learned ? 'NV.' + m.reqLvl : (isActive ? 'ACTIVA (-' + m.kiCost + ' KI/s)' : '-' + m.kiCost + ' KI/s')}
+          </span>
+        </div>
+        <div style="font-size:7px; color:var(--text-dim);">${m.desc}</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn ${m.learned ? (isActive ? 'unequip' : 'astral-btn') : ''}" style="flex:1" onclick="handleMagic('${m.id}')">
+            ${!m.learned ? (canLearn ? '✨ APRENDER' : `NV.${m.reqLvl}`) : (isActive ? 'DISIPAR AURA' : 'ACTIVAR AURA')}
+          </button>
+          ${m.learned ? `<button class="btn gold-btn" onclick="refineMagic('${m.id}')">REFINAR (${refineCost}E)</button>` : ''}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  // --- MEDITACIÓN ASCENDENTE Y PERGAMINO ---
+  let medInterval = null;
+
+  function changeMedFocus(val) {
+    state.medFocus = val;
+    saveState();
+    showToast('Enfoque de meditación actualizado');
+  }
+
+  function formatHMS(totalSecs) {
+    const h = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSecs % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function calcPendingMedExp() {
+    const blocks = Math.floor((state.meditationSeconds || 0) / 5);
+    const mult = state.medFocus === 'exp' ? 5 : 3;
+    return blocks * mult;
+  }
+
+  function updateMeditationUI() {
+    document.getElementById('medFocusSelect').value = state.medFocus || 'exp';
+    document.getElementById('timerDisplay').textContent = formatHMS(state.meditationSeconds || 0);
+    document.getElementById('pendingMedExp').textContent = calcPendingMedExp();
+    document.getElementById('totalMedMins').textContent = Math.floor((state.totalMeditationSeconds || 0) / 60);
+  }
+
+  function toggleMeditation() {
+    const btn = document.getElementById('meditateBtn');
+    if (medInterval) {
+      clearInterval(medInterval);
+      medInterval = null;
+      btn.textContent = 'CONTINUAR';
+      saveState();
+    } else {
+      btn.textContent = 'PAUSAR';
+      medInterval = setInterval(() => {
+        state.meditationSeconds = (state.meditationSeconds || 0) + 1;
+        state.totalMeditationSeconds = (state.totalMeditationSeconds || 0) + 1;
+
+        if (!state.activeMagic) {
+          if (state.medFocus === 'ki' && state.totalMeditationSeconds % 3 === 0) {
+            state.ki = Math.min(state.maxKi, state.ki + 8);
+          } else if (state.totalMeditationSeconds % 4 === 0) {
+            state.ki = Math.min(state.maxKi, state.ki + 3);
+          }
+        }
+
+        if (state.medFocus === 'mastery' && state.totalMeditationSeconds % 5 === 0 && state.equippedWeapon) {
+          const w = state.weapons.find(item => item.id === state.equippedWeapon);
+          if (w) w.mastery += 4;
+        }
+
+        updateMeditationUI();
+        if (state.totalMeditationSeconds % 10 === 0) {
+          saveState();
+        }
+      }, 1000);
+    }
+  }
+
+  function claimMeditationExp() {
+    const expToClaim = calcPendingMedExp();
+    if (expToClaim <= 0) {
+      showToast('Medita al menos 5s para acumular EXP');
+      return;
+    }
+    const ryoBonus = Math.max(5, Math.floor(expToClaim / 2));
+    state.ryo += ryoBonus;
+    state.meditationSeconds = (state.meditationSeconds || 0) % 5;
+    state.ki = state.maxKi;
+    addExp(expToClaim);
+    showToast(`¡+${expToClaim} EXP, +${ryoBonus} Ryo y KI lleno!`);
+  }
+
+  function resetMeditation() {
+    clearInterval(medInterval);
+    medInterval = null;
+    state.meditationSeconds = 0;
+    document.getElementById('meditateBtn').textContent = 'INICIAR';
+    saveState();
+    updateMeditationUI();
+  }
+
+  function quickTag(word, desc) {
+    document.getElementById('conceptWord').value = word;
+    document.getElementById('conceptDesc').value = desc;
+  }
+
+  function addNote() {
+    const wordInput = document.getElementById('conceptWord');
+    const descInput = document.getElementById('conceptDesc');
+    const word = wordInput.value.trim();
+    const desc = descInput.value.trim();
+    if (!word) {
+      showToast('Escribe una palabra o concepto');
+      return;
+    }
+    state.notes.unshift({ id: Date.now(), word, desc: desc || 'Sin nota extra.' });
+    wordInput.value = '';
+    descInput.value = '';
+    saveState();
+    renderNotes();
+    showToast('Concepto guardado');
+  }
+
+  function deleteNote(id) {
+    state.notes = state.notes.filter(n => n.id !== id);
+    saveState();
+    renderNotes();
+  }
+
+  function renderNotes() {
+    const list = document.getElementById('notesList');
+    list.innerHTML = '';
+    state.notes.forEach(n => {
+      const item = document.createElement('div');
+      item.className = 'note-item';
+      item.innerHTML = `
+        <div>
+          <div class="note-word">${n.word}</div>
+          <div class="note-desc">${n.desc}</div>
+        </div>
+        <button class="del-btn" onclick="deleteNote(${n.id})">X</button>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  // --- TIENDA VISTOSA ---
+  const shopItems = [
+    { id: 'elixir_ki', name: '🍶 Elixir del Éter Celestial', cost: 45, tag: 'KI 100%', desc: 'Restaura todo el KI Astral al instante para mantener auras activas.' },
+    { id: 'whetstone', name: '🪨 Piedra de Afilar Astral', cost: 90, tag: 'ARMA +3 ATQ', desc: 'Aumenta +3 ATQ y +15 Maestría a tu arma equipada.' },
+    { id: 'scroll_mastery', name: '📜 Pergamino del Rayo Antiguo', cost: 110, tag: '+30 MAESTRÍA', desc: 'Otorga +30 Maestría directa a tu arma equipada.' },
+    { id: 'astral_core', name: '💎 Núcleo de Resonancia', cost: 150, tag: '+25 KI MÁX', desc: 'Expande tu capacidad máxima de KI Astral en +25.' },
+    { id: 'new_scarecrow', name: '🌾 Invocar Espantapájaros Élite', cost: 65, tag: 'NUEVO OBJETIVO', desc: 'Invoca un nuevo espantapájaros escalado a tu nivel actual.' }
+  ];
+
+  function buyShopItem(id) {
+    const item = shopItems.find(s => s.id === id);
+    if (!item) return;
+    if (state.ryo < item.cost) {
+      showToast('¡No tienes suficiente Ryo!');
+      return;
+    }
+
+    if (id === 'whetstone' || id === 'scroll_mastery') {
+      const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+      if (!eqW) {
+        showToast('Equipa un arma primero');
+        return;
+      }
+      state.ryo -= item.cost;
+      if (id === 'whetstone') {
+        eqW.atk += 3;
+        eqW.mastery += 15;
+        showToast(`¡${eqW.name} afilada (+3 ATQ)!`);
+      } else {
+        eqW.mastery += 30;
+        showToast(`¡+30 Maestría en ${eqW.name}!`);
+      }
+    } else if (id === 'elixir_ki') {
+      state.ryo -= item.cost;
+      state.ki = state.maxKi;
+      showToast('¡KI restaurado al 100%!');
+    } else if (id === 'astral_core') {
+      state.ryo -= item.cost;
+      state.maxKi += 25;
+      state.ki = state.maxKi;
+      showToast('¡+25 KI Máximo desbloqueado!');
+    } else if (id === 'new_scarecrow') {
+      state.ryo -= item.cost;
+      state.scarecrowVariant = (state.scarecrowVariant + 1) % 4;
+      state.scarecrowMaxHp = calcProceduralScarecrowHp(state.level, state.scarecrowVariant);
+      state.scarecrowHp = state.scarecrowMaxHp;
+      showToast('¡Nuevo espantapájaros invocado!');
+    }
+
+    saveState();
+    renderAll();
+  }
+
+  function renderShop() {
+    const container = document.getElementById('shopContainer');
+    container.innerHTML = '';
+    shopItems.forEach(item => {
+      const canAfford = state.ryo >= item.cost;
+      const card = document.createElement('div');
+      card.className = 'item-card shop-card';
+      card.innerHTML = `
+        <div class="item-header">
+          <span style="color:#ffcd75; font-size:8px;">${item.name}</span>
+          <span class="badge ryo">${item.tag}</span>
+        </div>
+        <div style="font-size:7px; color:#d8c8ff;">${item.desc}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+          <span style="font-size:8px; color:#ffcd75;">🪙 ${item.cost} RYO</span>
+          <button class="btn buy-btn" style="${!canAfford ? 'opacity:0.45' : ''}" onclick="buyShopItem('${item.id}')">COMPRAR</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  // --- CANVAS ESPACIO DE BATALLA AMPLIO + ESPANTAPÁJAROS ---
+  const canvas = document.getElementById('battleCanvas');
+  const ctx = canvas.getContext('2d');
+  let frame = 0;
+
+  function drawScarecrow(x, y, shake) {
+    const sx = x + shake;
+    const variantColors = ['#ffcd75', '#a7f070', '#41a6f6', '#ff77a8'];
+    const hatColor = variantColors[(state.scarecrowVariant || 0) % variantColors.length];
+
+    ctx.fillStyle = '#090a11';
+    ctx.fillRect(sx - 4, y + 48, 24, 4);
+
+    ctx.fillStyle = '#6e472b';
+    ctx.fillRect(sx + 6, y + 18, 4, 31);
+
+    ctx.fillStyle = '#8b5a2b';
+    ctx.fillRect(sx - 5, y + 22, 26, 3);
+
+    ctx.fillStyle = '#e6c36a';
+    ctx.fillRect(sx - 8, y + 22, 3, 4);
+    ctx.fillRect(sx + 21, y + 22, 3, 4);
+    ctx.fillRect(sx + 1, y + 36, 2, 4);
+    ctx.fillRect(sx + 13, y + 36, 2, 4);
+
+    ctx.fillStyle = '#5d6b3b';
+    ctx.fillRect(sx + 1, y + 20, 14, 16);
+    ctx.fillStyle = '#b13e53';
+    ctx.fillRect(sx + 4, y + 24, 5, 4);
+
+    ctx.fillStyle = '#d2a679';
+    ctx.fillRect(sx + 3, y + 10, 10, 9);
+    ctx.fillStyle = '#0f101a';
+    ctx.fillRect(sx + 5, y + 13, 2, 2);
+    ctx.fillRect(sx + 10, y + 13, 2, 2);
+    ctx.fillRect(sx + 6, y + 17, 5, 1);
+
+    ctx.fillStyle = hatColor;
+    ctx.fillRect(sx - 2, y + 7, 20, 3);
+    ctx.fillRect(sx + 2, y + 4, 12, 3);
+    ctx.fillRect(sx + 6, y + 2, 4, 2);
+
+    const hpRatio = Math.max(0, Math.min(1, (state.scarecrowHp || 0) / (state.scarecrowMaxHp || 1)));
+    ctx.fillStyle = '#090a11';
+    ctx.fillRect(sx - 8, y - 9, 32, 5);
+    ctx.fillStyle = '#e43b44';
+    ctx.fillRect(sx - 7, y - 8, Math.floor(30 * hpRatio), 3);
+
+    ctx.font = '6px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText(`HP ${state.scarecrowHp}/${state.scarecrowMaxHp}`, sx + 9, y - 11);
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillText(`HP ${state.scarecrowHp}/${state.scarecrowMaxHp}`, sx + 8, y - 12);
+    ctx.textAlign = 'left';
+  }
+
+  function drawBattleStage() {
+    ctx.clearRect(0, 0, 220, 120);
+
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(24, 14, 2, 2);
+    ctx.fillRect(96, 10, 2, 2);
+    ctx.fillRect(142, 18, 2, 2);
+    ctx.fillRect(195, 12, 2, 2);
+
+    ctx.fillStyle = '#19223b';
+    ctx.beginPath();
+    ctx.moveTo(40, 94);
+    ctx.lineTo(108, 44);
+    ctx.lineTo(176, 94);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1f2b26';
+    ctx.fillRect(0, 94, 220, 26);
+    ctx.fillStyle = '#38b764';
+    ctx.fillRect(0, 94, 220, 2);
+
+    const bob = Math.floor(Math.sin(frame * 0.1) * 1.4);
+    const lunge = attackAnim.active ? Math.sin((attackAnim.timer / attackAnim.maxTimer) * Math.PI) * 26 : 0;
+    const maaiOffset = duel.active && duel.maai === 'MEDIA' ? -12 : 0;
+    const samX = 36 + maaiOffset + Math.floor(lunge);
+    const samY = 38 + bob;
+
+    const eqM = state.magics.find(item => item.id === state.activeMagic);
+    if (eqM && eqM.learned && state.ki > 0) {
+      ctx.fillStyle = eqM.color;
+      ctx.globalAlpha = 0.25 + Math.sin(frame * 0.15) * 0.12;
+      ctx.fillRect(samX - 4, samY - 8, 28, 54);
+      ctx.globalAlpha = 1;
+    }
+
+    const shake = attackAnim.scarecrowHit > 0 ? Math.floor(Math.sin(frame * 2.1) * 4) : 0;
+    if (attackAnim.scarecrowHit > 0) attackAnim.scarecrowHit--;
+    drawScarecrow(156, 45, shake);
+
+    ctx.fillStyle = '#090a11';
+    ctx.fillRect(samX + 2, 95, 18, 4);
+    ctx.fillStyle = '#1f2438';
+    ctx.fillRect(samX + 4, 75, 5, 20);
+    ctx.fillRect(samX + 12, 75, 5, 20);
+    ctx.fillStyle = '#e43b44';
+    ctx.fillRect(samX + 2, 56 + bob, 18, 20);
+    ctx.fillStyle = '#f4cca1';
+    ctx.fillRect(samX + 6, 46 + bob, 9, 9);
+    ctx.fillStyle = '#262b44';
+    ctx.fillRect(samX + 6, 52 + bob, 9, 3);
+    ctx.fillStyle = '#ffcd75';
+    ctx.fillRect(samX - 1, 43 + bob, 23, 3);
+    ctx.fillRect(samX + 4, 40 + bob, 13, 3);
+
+    const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+    if (eqW) {
+      if (eqW.category === 'bow') {
+        ctx.strokeStyle = eqW.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(samX + 22, 63 + bob, 10, -1.1, 1.1);
+        ctx.stroke();
+      } else if (eqW.id === 'bokken') {
+        ctx.fillStyle = '#a05b53';
+        ctx.fillRect(samX + 21, 45 + bob, 2, 26);
+      } else if (eqW.id === 'katana') {
+        ctx.fillStyle = '#e2f3e4';
+        ctx.fillRect(samX + 22, 37 + bob, 2, 24);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(samX + 20, 61 + bob, 6, 2);
+      } else if (eqW.id === 'naginata') {
+        ctx.fillStyle = '#5a3936';
+        ctx.fillRect(samX + 22, 43 + bob, 2, 32);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(samX + 22, 33 + bob, 3, 10);
+      }
+    }
+
+    if (attackAnim.active) {
+      if (attackAnim.isBow) {
+        attackAnim.arrowX = Math.min(158, attackAnim.arrowX + 7.5);
+        ctx.fillStyle = attackAnim.color;
+        ctx.fillRect(Math.floor(attackAnim.arrowX), 63, 10, 2);
+      } else {
+        ctx.strokeStyle = attackAnim.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(146, 45);
+        ctx.lineTo(176, 77);
+        ctx.moveTo(176, 45);
+        ctx.lineTo(146, 77);
+        ctx.stroke();
+      }
+      attackAnim.timer--;
+      if (attackAnim.timer <= 0) attackAnim.active = false;
+    }
+
+    strawParticles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 2, 2);
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.16;
+      p.life--;
+    });
+    strawParticles = strawParticles.filter(p => p.life > 0);
+
+    ctx.font = '8px "Press Start 2P", monospace';
+    floatingTexts.forEach(ft => {
+      ctx.fillStyle = '#000';
+      ctx.fillText(ft.text, Math.floor(ft.x) + 1, Math.floor(ft.y) + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, Math.floor(ft.x), Math.floor(ft.y));
+      ft.y += ft.vy;
+      ft.life--;
+    });
+    floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+    frame++;
+    requestAnimationFrame(drawBattleStage);
+  }
+
+  function renderAll() {
+    document.getElementById('lvlText').textContent = state.level;
+    document.getElementById('rankText').textContent = getTitleForLevel(state.level);
+    document.getElementById('ryoText').textContent = state.ryo;
+    document.getElementById('shopRyoText').textContent = state.ryo;
+
+    const prevLvlExp = (state.level - 1) * 100;
+    const nextLvlExp = state.level * 100;
+    const pct = Math.min(100, Math.max(0, ((state.exp - prevLvlExp) / 100) * 100));
+    document.getElementById('expText').textContent = `${state.exp} / ${nextLvlExp}`;
+    document.getElementById('expBar').style.width = `${pct}%`;
+
+    const kiPct = Math.min(100, Math.max(0, (state.ki / state.maxKi) * 100));
+    document.getElementById('kiText').textContent = `${state.ki} / ${state.maxKi}`;
+    document.getElementById('kiBar').style.width = `${kiPct}%`;
+
+    const eqW = state.weapons.find(w => w.id === state.equippedWeapon);
+    document.getElementById('eqWeaponName').textContent = eqW ? eqW.name : 'Ninguna';
+
+    const eqImbue = eqW && eqW.imbue ? state.magics.find(m => m.id === eqW.imbue) : null;
+    document.getElementById('eqImbueName').textContent = eqImbue ? eqImbue.name.split(' ')[0] : 'Ninguno';
+
+    const eqM = state.magics.find(m => m.id === state.activeMagic);
+    document.getElementById('eqMagicName').textContent = eqM ? `${eqM.name} (R${eqM.rank})` : 'Ninguna';
+
+    const boostEl = document.getElementById('auraBoostText');
+    if (eqM && eqM.learned && state.ki > 0) {
+      const mult = (1.35 + (eqM.rank || 1) * 0.08).toFixed(2);
+      boostEl.textContent = `x${mult} (-${eqM.kiCost} KI/s)`;
+      boostEl.style.color = '#38b764';
+    } else {
+      boostEl.textContent = 'Inactiva';
+      boostEl.style.color = '#94b0c2';
+    }
+
+    document.querySelectorAll('[id^="stance-"]').forEach(b => b.classList.remove('active'));
+    const activeStanceBtn = document.getElementById('stance-' + state.stance);
+    if (activeStanceBtn) activeStanceBtn.classList.add('active');
+
+    if (duel.active) {
+      renderTacticalUI();
+    }
+
+    renderWeapons();
+    renderMagic();
+    updateMeditationUI();
+    renderNotes();
+    renderShop();
+  }
+
+  renderAll();
+  drawBattleStage();
+</script>
+</body>
+</html>
